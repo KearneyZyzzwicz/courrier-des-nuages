@@ -637,7 +637,9 @@ private fun Resume(
             }
         }
         Spacer(Modifier.height(20.dp))
-        if (carte == null) {
+        if (carteDuDimanche) {
+            BoutonSecondaire(texte = "Retour à l'accueil", onClick = onRetour, modifier = Modifier.fillMaxWidth())
+        } else {
             BoutonPrincipal(texte = "Retour à l'accueil", onClick = onRetour, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(24.dp))
