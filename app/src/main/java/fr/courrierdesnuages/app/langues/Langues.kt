@@ -152,6 +152,9 @@ object RecompenseLangue {
     /** … et au moins 90 % de réussite sur les mots de la semaine qui ont été faits. */
     const val REUSSITE_POUR_LA_CARTE = 0.9
 
+    /** La première semaine de la carte du dimanche : les semaines d'avant ont eu la règle de la semaine sans faute. */
+    const val PREMIERE_SEMAINE_DU_DIMANCHE = "2026-11-30"
+
     /**
      * Le bilan d'une semaine de langue, du lundi au dimanche : les séances terminées (une par jour au
      * plus), et les mots de la semaine déjà faits avec les points de la première fois où chacun a été
@@ -178,7 +181,8 @@ object RecompenseLangue {
     fun semainesARecompenser(aujourdhui: LocalDate): List<String> {
         val lundi = Semaines.lundi(aujourdhui)
         val avant = lundi.minusWeeks(1).toString()
-        return if (dimancheVenu(lundi.toString(), aujourdhui)) listOf(avant, lundi.toString()) else listOf(avant)
+        val semaines = if (dimancheVenu(lundi.toString(), aujourdhui)) listOf(avant, lundi.toString()) else listOf(avant)
+        return semaines.filter { it >= PREMIERE_SEMAINE_DU_DIMANCHE }
     }
 
     /** Une carte au hasard parmi celles que l'enfant n'a pas encore. */

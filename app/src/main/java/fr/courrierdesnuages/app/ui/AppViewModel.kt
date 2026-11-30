@@ -1072,7 +1072,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         d.cartesDe(langue).firstOrNull { it.semaine == lundi }?.let { return it.idCarte }
         val cle = "${profil.id}|${langue.name}|$lundi"
         cartesDuDimancheTirees[cle]?.let { return it }
-        if (!RecompenseLangue.dimancheVenu(lundi, LocalDate.now())) return null
+        if (lundi < RecompenseLangue.PREMIERE_SEMAINE_DU_DIMANCHE || !RecompenseLangue.dimancheVenu(lundi, LocalDate.now())) return null
         if (!bilanDeLaSemaine(profil, langue, lundi).carteGagnee) return null
         val idCarte = tirerCarteDeLangue(langue, d.cartesDe(langue)) ?: return null
         depot.enregistrerCarteGagnee(

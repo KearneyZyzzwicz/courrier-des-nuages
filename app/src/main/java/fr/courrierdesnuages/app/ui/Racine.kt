@@ -132,7 +132,7 @@ private fun AfficherEcran(vm: AppViewModel, e: Ecran) {
                     seance = s,
                     sons = vm.sons,
                     bilan = bilan,
-                    carteDuDimanche = bilan != null && bilan.carteGagnee &&
+                    carteDuDimanche = bilan != null && bilan.carteGagnee && lundi >= RecompenseLangue.PREMIERE_SEMAINE_DU_DIMANCHE &&
                         RecompenseLangue.dimancheVenu(lundi, LocalDate.now()) && !vm.carteDeLaSemaineRecue(s.profil, s.langue, lundi),
                     onQuitter = { vm.quitterLangue() },
                     onCarteDuDimanche = { vm.ouvrirCarteDuDimancheDepuisLangue(lundi) },
