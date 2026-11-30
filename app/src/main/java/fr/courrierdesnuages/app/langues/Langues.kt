@@ -10,6 +10,7 @@ import fr.courrierdesnuages.app.data.Seance
 import fr.courrierdesnuages.app.italien.CarteGagnee
 import fr.courrierdesnuages.app.italien.Semaines
 import java.time.LocalDate
+import kotlin.math.floor
 import kotlin.random.Random
 
 /**
@@ -109,6 +110,17 @@ data class SemaineLangue(val lundi: String, val jours: Map<Int, List<MotLangue>>
     fun mode(code: String): ModeReponse? = tous.firstOrNull { it.code == code }?.mode
 }
 
+/** Le bilan d'une semaine de langue : séances terminées, mots faits et points obtenus. */
+data class BilanSemaine(val seances: Int, val mots: Int, val points: Double) {
+    /** Le pourcentage de réussite, arrondi en dessous (89,6 % s'affiche 89 %, comme il ne suffit pas). */
+    val pourcentage: Int get() = if (mots == 0) 0 else floor(points * 100.0 / mots + 1e-9).toInt()
+    val assezDeSeances: Boolean get() = seances >= RecompenseLangue.SEANCES_POUR_LA_CARTE
+    val assezDeReussite: Boolean get() = mots > 0 && points + 1e-9 >= RecompenseLangue.REUSSITE_POUR_LA_CARTE * mots
+
+    /** La carte postale du dimanche est gagnée. */
+    val carteGagnee: Boolean get() = assezDeSeances && assezDeReussite
+}
+
 object RecompenseLangue {
 
     /**
@@ -134,18 +146,39 @@ object RecompenseLangue {
         return (duJour + enAttente + aRevoir).filter { vus.add(it.code) }
     }
 
+    /** Pour la carte du dimanche : au moins 5 séances dans la semaine (décidé le 30 novembre)… */
+    const val SEANCES_POUR_LA_CARTE = 5
+
+    /** … et au moins 90 % de réussite sur les mots de la semaine qui ont été faits. */
+    const val REUSSITE_POUR_LA_CARTE = 0.9
+
     /**
-     * La carte postale : tous les mots de la semaine ont été travaillés, et chacun a été trouvé du
-     * premier coup (1 point) la première fois qu'il a été demandé, quel que soit le jour.
+     * Le bilan d'une semaine de langue, du lundi au dimanche : les séances terminées (une par jour au
+     * plus), et les mots de la semaine déjà faits avec les points de la première fois où chacun a été
+     * demandé. Un mot pas encore fait ne compte pas ; les mots à revoir des semaines d'avant non plus.
      */
-    fun semaineParfaite(semaine: SemaineLangue, seancesDeLaSemaine: List<Seance>): Boolean {
-        val mots = semaine.tous.map { it.code }
-        if (mots.isEmpty()) return false
-        val premiereFois = HashMap<String, Double>()
+    fun bilan(semaine: SemaineLangue?, seancesDeLaSemaine: List<Seance>): BilanSemaine {
+        val mots = semaine?.tous?.map { it.code }?.toSet().orEmpty()
+        val premiereFois = LinkedHashMap<String, Double>()
         for (s in seancesDeLaSemaine.sortedBy { it.soir }) {
-            for (r in s.resultats) premiereFois.putIfAbsent(r.mot, r.points)
+            for (r in s.resultats) if (r.mot in mots) premiereFois.putIfAbsent(r.mot, r.points)
         }
-        return mots.all { premiereFois[it] == 1.0 }
+        val seances = seancesDeLaSemaine.filter { it.terminee }.map { it.soir }.toSet().size
+        return BilanSemaine(seances, premiereFois.size, premiereFois.values.sum())
+    }
+
+    /** Le dimanche est le jour des récompenses : la carte d'une semaine se reçoit à partir de son dimanche. */
+    fun dimancheVenu(lundi: String, aujourdhui: LocalDate): Boolean =
+        runCatching { !aujourdhui.isBefore(LocalDate.parse(lundi).plusDays(6)) }.getOrDefault(false)
+
+    /**
+     * Les semaines dont la carte peut se recevoir aujourd'hui : la semaine en cours le dimanche, et
+     * la semaine d'avant (pour un enfant qui n'a pas ouvert l'appli dimanche).
+     */
+    fun semainesARecompenser(aujourdhui: LocalDate): List<String> {
+        val lundi = Semaines.lundi(aujourdhui)
+        val avant = lundi.minusWeeks(1).toString()
+        return if (dimancheVenu(lundi.toString(), aujourdhui)) listOf(avant, lundi.toString()) else listOf(avant)
     }
 
     /** Une carte au hasard parmi celles que l'enfant n'a pas encore. */

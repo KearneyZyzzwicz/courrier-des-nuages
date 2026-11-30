@@ -81,7 +81,7 @@ class DonneesEnfant(val idProfil: String, depot: Depot) {
 
     private val ecoutes: List<ListenerRegistration> = listOf(
         depot.ecouterSoirs(idProfil, 21, { soirs = it; soirsCharges = true }, { erreur = it.message }),
-        depot.ecouterSeances(idProfil, 40, { seances = it; seancesChargees = true }, { erreur = it.message }),
+        depot.ecouterSeances(idProfil, 60, { seances = it; seancesChargees = true }, { erreur = it.message }),
         depot.ecouterRevisions(idProfil, REVISIONS_FRANCAIS, { revisions = it; revisionsChargees = true }, { erreur = it.message }),
         depot.ecouterRevisions(idProfil, REVISIONS_MATHS, { revisionsMaths = it; revisionsMathsChargees = true }, { erreur = it.message }),
         depot.ecouterRevisions(idProfil, REVISIONS_ITALIEN, { revisionsItalien = it; revisionsItalienChargees = true }, { erreur = it.message }),

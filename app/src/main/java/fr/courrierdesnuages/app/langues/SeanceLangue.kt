@@ -86,9 +86,6 @@ class SeanceLangue(
     var passage by mutableStateOf(0)
         private set
 
-    /** L'identifiant de la carte postale gagnée à la fin de cette séance (semaine sans faute). */
-    var carteGagnee by mutableStateOf<String?>(null)
-
     init {
         index = resultats.size
         if (index >= ordre.size) finirPartiePrincipale()

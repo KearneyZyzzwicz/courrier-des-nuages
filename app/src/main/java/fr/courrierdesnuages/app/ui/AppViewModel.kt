@@ -19,6 +19,7 @@ import fr.courrierdesnuages.app.calcul.Calcul
 import fr.courrierdesnuages.app.calcul.SeanceCalcul
 import fr.courrierdesnuages.app.cartes.Atlases
 import fr.courrierdesnuages.app.data.Avatar
+import fr.courrierdesnuages.app.data.Bareme
 import fr.courrierdesnuages.app.data.CARTES_FRANCE
 import fr.courrierdesnuages.app.data.CARTES_ITALIE
 import fr.courrierdesnuages.app.data.CARTES_MONDE
@@ -29,7 +30,6 @@ import fr.courrierdesnuages.app.data.Depot
 import fr.courrierdesnuages.app.data.DonneesEnfant
 import fr.courrierdesnuages.app.data.Jours
 import fr.courrierdesnuages.app.data.Matiere
-import fr.courrierdesnuages.app.data.Medaille
 import fr.courrierdesnuages.app.data.Mots
 import fr.courrierdesnuages.app.data.Profil
 import fr.courrierdesnuages.app.data.REVISIONS_FRANCAIS
@@ -50,6 +50,7 @@ import fr.courrierdesnuages.app.italien.CarteGagnee
 import fr.courrierdesnuages.app.italien.CartePostale
 import fr.courrierdesnuages.app.italien.Semaines
 import fr.courrierdesnuages.app.italien.Ville
+import fr.courrierdesnuages.app.langues.BilanSemaine
 import fr.courrierdesnuages.app.langues.Langue
 import fr.courrierdesnuages.app.langues.ModeReponse
 import fr.courrierdesnuages.app.langues.MotLangue
@@ -92,6 +93,9 @@ sealed interface Ecran {
     data class EpinglerDepartement(val idProfil: String, val code: String) : Ecran
     data class AlbumFrance(val idProfil: String) : Ecran
     data class CarteMondeVue(val idProfil: String, val id: String, val nouvelle: Boolean) : Ecran
+
+    /** Le dimanche : le messager apporte la carte postale de la semaine [lundi] (5 séances et 90 % de réussite). */
+    data class RecompenseDeLangue(val idProfil: String, val langue: Langue, val lundi: String) : Ecran
     data class EpinglerMonde(val idProfil: String, val id: String) : Ecran
     data class AlbumMonde(val idProfil: String) : Ecran
     data class VoirHangar(val idProfil: String) : Ecran
@@ -346,6 +350,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             is Ecran.EpinglerDepartement -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
             is Ecran.AlbumFrance -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
             is Ecran.CarteMondeVue -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
+            is Ecran.RecompenseDeLangue -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
             is Ecran.EpinglerMonde -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
             is Ecran.AlbumMonde -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
             is Ecran.VoirHangar -> if (profil(e.idProfil) == null) ecran = Ecran.ChoixProfil
@@ -471,6 +476,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             is Ecran.EpinglerDepartement -> Ecran.AccueilEnfant(e.idProfil)
             is Ecran.AlbumFrance -> Ecran.AccueilEnfant(e.idProfil)
             is Ecran.CarteMondeVue -> if (e.nouvelle) Ecran.AccueilEnfant(e.idProfil) else Ecran.AlbumMonde(e.idProfil)
+            is Ecran.RecompenseDeLangue -> Ecran.AccueilEnfant(e.idProfil)
             is Ecran.EpinglerMonde -> Ecran.AccueilEnfant(e.idProfil)
             is Ecran.AlbumMonde -> Ecran.AccueilEnfant(e.idProfil)
             is Ecran.VoirHangar -> Ecran.AccueilEnfant(e.idProfil)
@@ -684,23 +690,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         depot.terminerSeance(s.profil.id, s.versSeance(), REVISIONS_FRANCAIS, aEcrire, aSupprimer, RemiseAZero.trace(aEcrire, aSupprimer, actuelles))
         compter(s.profil, s.versSeance())
 
-        // Tous les points : le Petit Avion rapporte la carte d'un département que l'enfant n'a pas
-        // encore. Elle est liée à la séance, pour disparaître si le parent la remet à zéro.
-        if (s.medaille == Medaille.OR) {
-            val dep = RecompenseLangue.tirer(DEPARTEMENTS, { it.code }, donnees(s.profil.id).cartesFrance) ?: return
-            depot.enregistrerCarteGagnee(
-                s.profil.id,
-                CARTES_FRANCE,
-                CarteGagnee(dep.code, Seance.idSeance(s.soir, Matiere.FRANCAIS), System.currentTimeMillis(), epinglee = false, bienPlacee = false),
-            )
-            s.carteGagnee = dep.code
+        // Le Petit Avion rapporte des cartes de départements que l'enfant n'a pas encore : 2 pour la
+        // médaille d'or, 1 pour l'argent ou le bronze. Elles sont liées à la séance, pour disparaître
+        // si le parent la remet à zéro.
+        val nombre = Bareme.recompenses(s.medaille, s.soir)
+        val deja = donnees(s.profil.id).cartesFrance.toMutableList()
+        val tirees = ArrayList<String>()
+        repeat(nombre) {
+            val dep = RecompenseLangue.tirer(DEPARTEMENTS, { it.code }, deja) ?: return@repeat
+            val carte = CarteGagnee(dep.code, Seance.idSeance(s.soir, Matiere.FRANCAIS), System.currentTimeMillis(), epinglee = false, bienPlacee = false)
+            depot.enregistrerCarteGagnee(s.profil.id, CARTES_FRANCE, carte)
+            deja += carte
+            tirees += dep.code
         }
+        s.cartesGagnees = tirees
     }
 
-    /** Après une dictée à 100 % : la carte de France rapportée par le Petit Avion. */
+    /** Après la dictée : la première carte de France rapportée par le Petit Avion (l'autre attend sur l'accueil). */
     fun ouvrirCarteDeLaDictee() {
         val s = seanceDictee ?: return
-        val code = s.carteGagnee ?: return
+        val code = s.cartesGagnees.firstOrNull() ?: return
         fermerDictee(Ecran.CarteDepartement(s.profil.id, code, nouvelle = true))
     }
 
@@ -845,10 +854,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         depot.terminerSeance(s.profil.id, s.versSeance(), REVISIONS_MATHS, aEcrire, aSupprimer, RemiseAZero.trace(aEcrire, aSupprimer, actuelles))
-        // Tous les points : une pièce pour le hangar (lue avant que la médaille ne soit comptée).
-        if (s.medaille == Medaille.OR) {
+        // Les pièces du hangar : 2 pour la médaille d'or, 1 pour l'argent ou le bronze (lues avant
+        // que la médaille ne soit comptée).
+        val nombre = Bareme.recompenses(s.medaille, s.soir)
+        if (nombre > 0) {
             val avant = (profil(s.profil.id) ?: s.profil).piecesDuHangar
-            s.nouvellePiece = Hangar.nouvellePiece(avant + 1)
+            s.nouvellesPieces = (1..nombre).mapNotNull { Hangar.nouvellePiece(avant + it) }
         }
         compter(s.profil, s.versSeance())
     }
@@ -1002,22 +1013,83 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         depot.terminerSeance(s.profil.id, s.versSeance(), langue.collectionRevisions, aEcrire, aSupprimer, RemiseAZero.trace(aEcrire, aSupprimer, actuelles))
         compter(s.profil, s.versSeance())
+        // La carte postale ne vient plus tout de suite : c'est le dimanche, avec le bilan de la semaine.
+    }
 
-        // Tous les mots de la semaine sus du premier coup : le messager apporte une carte postale,
-        // dès que le dernier d'entre eux a été fait (le dernier jour, ou plus tard pour un soir rattrapé).
-        val lundi = Semaines.lundi(LocalDate.parse(s.soir)).toString()
-        val semaine = semaine(langue, lundi) ?: return
-        val cartes = d.cartesDe(langue)
-        if (cartes.any { it.semaine == lundi }) return
-        val seances = seancesDeLaSemaine(d, langue, lundi).filter { it.soir != s.soir } + s.versSeance()
-        if (!RecompenseLangue.semaineParfaite(semaine, seances)) return
-        val idCarte = tirerCarteDeLangue(langue, cartes) ?: return
+    // ---------- Langues : la carte du dimanche ----------
+
+    /** Le bilan de la semaine [lundi] dans une langue (séances terminées, mots faits, réussite). */
+    fun bilanDeLaSemaine(profil: Profil, langue: Langue, lundi: String): BilanSemaine {
+        val d = donnees(profil.id)
+        val enCours = seanceLangue?.takeIf { it.profil.id == profil.id && it.langue == langue && it.compte }
+        val seances = seancesDeLaSemaine(d, langue, lundi).filter { s -> enCours == null || s.soir != enCours.soir } +
+            listOfNotNull(enCours?.versSeance()?.takeIf { it.soir >= lundi && it.soir <= LocalDate.parse(lundi).plusDays(6).toString() })
+        return RecompenseLangue.bilan(semaine(langue, lundi), seances)
+    }
+
+    /** La carte de la semaine [lundi] est déjà arrivée. */
+    fun carteDeLaSemaineRecue(profil: Profil, langue: Langue, lundi: String): Boolean =
+        donnees(profil.id).cartesDe(langue).any { it.semaine == lundi }
+
+    /**
+     * Les cartes du dimanche qui attendent l'enfant : la semaine en cours le dimanche, et la semaine
+     * d'avant s'il n'a pas ouvert l'appli dimanche. Il faut 5 séances et 90 % de réussite.
+     */
+    fun cartesDuDimancheEnAttente(profil: Profil): List<Pair<Langue, String>> {
+        val d = donnees(profil.id)
+        if (!d.seancesChargees || !d.chargees) return emptyList()
+        val aujourdhui = LocalDate.now()
+        return Langue.entries.flatMap { langue ->
+            RecompenseLangue.semainesARecompenser(aujourdhui)
+                .filter { lundi -> semaineChargee(langue, lundi) && !carteDeLaSemaineRecue(profil, langue, lundi) }
+                .filter { lundi -> bilanDeLaSemaine(profil, langue, lundi).carteGagnee }
+                .filter { tirerCarteDeLangue(langue, d.cartesDe(langue)) != null }
+                .map { langue to it }
+        }
+    }
+
+    fun ouvrirCarteDuDimanche(profil: Profil, langue: Langue, lundi: String) {
+        ecran = Ecran.RecompenseDeLangue(profil.id, langue, lundi)
+    }
+
+    /** Depuis la fin de la séance du dimanche : la carte de la semaine. */
+    fun ouvrirCarteDuDimancheDepuisLangue(lundi: String) {
+        val s = seanceLangue ?: return
+        arreterSurveillance()
+        seanceLangue = null
+        ecran = Ecran.RecompenseDeLangue(s.profil.id, s.langue, lundi)
+    }
+
+    private val cartesDuDimancheTirees = HashMap<String, String>()
+
+    /**
+     * La carte postale de la semaine [lundi] : tirée et enregistrée une seule fois (une carte par
+     * semaine et par langue), si la semaine la mérite. Null si elle ne la mérite pas ou si l'album
+     * est complet.
+     */
+    fun recevoirCarteDuDimanche(profil: Profil, langue: Langue, lundi: String): String? {
+        val d = donnees(profil.id)
+        d.cartesDe(langue).firstOrNull { it.semaine == lundi }?.let { return it.idCarte }
+        val cle = "${profil.id}|${langue.name}|$lundi"
+        cartesDuDimancheTirees[cle]?.let { return it }
+        if (!RecompenseLangue.dimancheVenu(lundi, LocalDate.now())) return null
+        if (!bilanDeLaSemaine(profil, langue, lundi).carteGagnee) return null
+        val idCarte = tirerCarteDeLangue(langue, d.cartesDe(langue)) ?: return null
         depot.enregistrerCarteGagnee(
-            s.profil.id,
+            profil.id,
             langue.collectionCartes,
             CarteGagnee(idCarte, lundi, System.currentTimeMillis(), epinglee = false, bienPlacee = false),
         )
-        s.carteGagnee = idCarte
+        cartesDuDimancheTirees[cle] = idCarte
+        return idCarte
+    }
+
+    /** Après l'annonce du messager : la carte, à épingler sur l'album. */
+    fun voirCarteDuDimanche(profil: Profil, langue: Langue, idCarte: String) {
+        ecran = when (langue) {
+            Langue.ITALIEN -> Ecran.CartePostaleVue(profil.id, idCarte, nouvelle = true)
+            Langue.ANGLAIS -> Ecran.CarteMondeVue(profil.id, idCarte, nouvelle = true)
+        }
     }
 
     /** Une carte de l'album de la langue que l'enfant n'a pas encore. */
@@ -1193,18 +1265,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun cartesAGagner(idProfil: String): List<CartePostale> {
         val gagnees = donnees(idProfil).cartesGagnees.map { it.idCarte }.toSet()
         return toutesLesCartes.filter { it.id !in gagnees }
-    }
-
-    /** Après la séance : le messager apporte la carte gagnée. */
-    fun ouvrirCarteGagnee() {
-        val s = seanceLangue ?: return
-        val carte = s.carteGagnee ?: return
-        arreterSurveillance()
-        seanceLangue = null
-        ecran = when (s.langue) {
-            Langue.ITALIEN -> Ecran.CartePostaleVue(s.profil.id, carte, nouvelle = true)
-            Langue.ANGLAIS -> Ecran.CarteMondeVue(s.profil.id, carte, nouvelle = true)
-        }
     }
 
     fun ouvrirCarte(profil: Profil, idCarte: String, nouvelle: Boolean) {

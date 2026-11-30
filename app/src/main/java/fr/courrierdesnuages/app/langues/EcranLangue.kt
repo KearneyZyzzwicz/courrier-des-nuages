@@ -89,10 +89,13 @@ private val PapierFonce = Color(0xFFE9D9AF)
 data class Messager(
     val nom: String,
     @param:DrawableRes val image: Int,
-    /** « une carte postale d'Italie » : ce qu'il rapporte pour une semaine sans faute. */
+    /** « une carte postale d'Italie » : ce qu'il rapporte le dimanche, pour une semaine réussie. */
     val recompense: String,
     val bravo: String,
-)
+) {
+    /** Au milieu d'une phrase : « le pigeon voyageur », « Mister Owl ». */
+    val nomDansLaPhrase: String get() = if (nom.startsWith("Le ") || nom.startsWith("La ")) nom.replaceFirstChar { it.lowercase() } else nom
+}
 
 /** La couleur de chaque langue (tuile de l'accueil, classement, suivi). */
 fun couleurDe(langue: Langue): Color = when (langue) {
@@ -107,7 +110,14 @@ fun messagerDe(langue: Langue): Messager = when (langue) {
 
 /** La séance d'une langue : le messager apporte le mot, l'enfant répond selon le mode choisi par le parent. */
 @Composable
-fun EcranLangue(seance: SeanceLangue, sons: Sons, onQuitter: () -> Unit, onOuvrirCarte: () -> Unit) {
+fun EcranLangue(
+    seance: SeanceLangue,
+    sons: Sons,
+    bilan: BilanSemaine?,
+    carteDuDimanche: Boolean,
+    onQuitter: () -> Unit,
+    onCarteDuDimanche: () -> Unit,
+) {
     val messager = messagerDe(seance.langue)
     var confirmerArret by remember { mutableStateOf(false) }
     val enCours = seance.etape != EtapeLangue.FIN
@@ -152,7 +162,7 @@ fun EcranLangue(seance: SeanceLangue, sons: Sons, onQuitter: () -> Unit, onOuvri
                 )
             }
         }
-        if (enCours) Deroulement(seance, messager, sons) else Resume(seance, messager, onQuitter, onOuvrirCarte)
+        if (enCours) Deroulement(seance, messager, sons) else Resume(seance, messager, bilan, carteDuDimanche, onQuitter, onCarteDuDimanche)
     }
 
     if (confirmerArret) {
@@ -552,7 +562,14 @@ private fun Tuiles(seance: SeanceLangue) {
 // ---------- Fin de séance ----------
 
 @Composable
-private fun Resume(seance: SeanceLangue, messager: Messager, onRetour: () -> Unit, onOuvrirCarte: () -> Unit) {
+private fun Resume(
+    seance: SeanceLangue,
+    messager: Messager,
+    bilan: BilanSemaine?,
+    carteDuDimanche: Boolean,
+    onRetour: () -> Unit,
+    onCarteDuDimanche: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -561,23 +578,13 @@ private fun Resume(seance: SeanceLangue, messager: Messager, onRetour: () -> Uni
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(12.dp))
-        val carte = seance.carteGagnee
-        if (carte != null) {
-            Image(painterResource(messager.image), contentDescription = null, modifier = Modifier.size(140.dp))
-            Text(
-                "Une semaine sans faute !",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Encre,
-                textAlign = TextAlign.Center,
+        if (carteDuDimanche) {
+            // Dimanche, jour des récompenses : la semaine a mérité sa carte postale.
+            BoutonPrincipal(
+                texte = "${messager.nom} t'apporte ta carte de la semaine !",
+                onClick = onCarteDuDimanche,
+                modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                "${messager.nom} t'apporte ${messager.recompense}.",
-                style = MaterialTheme.typography.titleMedium,
-                color = EncreDouce,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(16.dp))
-            BoutonPrincipal(texte = "Ouvrir la carte postale", onClick = onOuvrirCarte, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(20.dp))
         }
         if (seance.compte) {
@@ -590,6 +597,22 @@ private fun Resume(seance: SeanceLangue, messager: Messager, onRetour: () -> Uni
             )
         } else {
             Text("Entraînement terminé", style = MaterialTheme.typography.headlineMedium, color = Encre)
+        }
+        if (seance.compte && bilan != null) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Cette semaine : ${bilan.seances} séance${if (bilan.seances > 1) "s" else ""}, ${bilan.pourcentage} % de réussite.",
+                style = MaterialTheme.typography.titleMedium,
+                color = Encre,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                "Le dimanche, ${messager.nomDansLaPhrase} apporte une carte postale " +
+                    "pour 5 séances ou plus et au moins 90 % de réussite dans la semaine.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = EncreDouce,
+                textAlign = TextAlign.Center,
+            )
         }
         Spacer(Modifier.height(16.dp))
         Carte(Modifier.fillMaxWidth()) {

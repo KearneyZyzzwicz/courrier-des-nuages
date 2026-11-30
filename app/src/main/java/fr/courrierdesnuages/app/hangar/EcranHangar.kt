@@ -217,14 +217,18 @@ private fun PiecesDe(engin: Engin, gagnees: Int) {
     }
 }
 
-/** À la fin d'une séance de maths à 100 % : la pièce gagnée pour le hangar. */
+/** À la fin d'une séance de maths récompensée (ou d'un cadeau) : la pièce gagnée pour le hangar. */
 @Composable
-fun CarteNouvellePiece(np: NouvellePiece, avatar: Avatar, onHangar: () -> Unit) {
+fun CarteNouvellePiece(np: NouvellePiece, avatar: Avatar, onHangar: () -> Unit) = CarteNouvellesPieces(listOf(np), avatar, onHangar)
+
+/** Les pièces gagnées pour le hangar (2 pour l'or, 1 pour l'argent ou le bronze), et où en est l'engin. */
+@Composable
+fun CarteNouvellesPieces(pieces: List<NouvellePiece>, avatar: Avatar, onHangar: () -> Unit) {
+    val np = pieces.last()
     Carte(Modifier.fillMaxWidth()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text(
-                if (np.termine) "Ta dernière pièce, ${np.piece}, est arrivée : ${np.engin.nom.replaceFirstChar { it.lowercase() }} est prêt${if (np.engin.nom.startsWith("La ")) "e" else ""} !"
-                else "Une nouvelle pièce pour ton hangar : ${np.piece} (${np.numero} sur ${Hangar.PIECES_PAR_ENGIN}).",
+                texteDesPieces(pieces),
                 style = MaterialTheme.typography.titleMedium,
                 color = Encre,
                 textAlign = TextAlign.Center,

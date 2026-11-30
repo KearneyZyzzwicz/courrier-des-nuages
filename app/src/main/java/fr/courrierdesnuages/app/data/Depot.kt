@@ -341,9 +341,10 @@ class Depot {
                 Medaille.BRONZE -> champs["annees.$an.$m.bronze"] = FieldValue.increment(-1L)
                 Medaille.AUCUNE -> Unit
             }
+            if (retrait.piecesEnPlus > 0) champs["annees.$an.$m.piecesEnPlus"] = FieldValue.increment(-retrait.piecesEnPlus)
             lot.update(ref, champs)
         }
-        plan.idCarte?.let { lot.delete(ref.collection(plan.collectionCarte).document(it)) }
+        for (id in plan.idsCartes) lot.delete(ref.collection(plan.collectionCarte).document(id))
         lot.commit()
     }
 
@@ -529,6 +530,7 @@ class Depot {
                     or = avant.or + ((x["or"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
                     argent = avant.argent + ((x["argent"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
                     bronze = avant.bronze + ((x["bronze"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
+                    piecesEnPlus = avant.piecesEnPlus + ((x["piecesEnPlus"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
                 )
             }
         }
@@ -546,6 +548,7 @@ class Depot {
                 or = ((x["or"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
                 argent = ((x["argent"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
                 bronze = ((x["bronze"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
+                piecesEnPlus = ((x["piecesEnPlus"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L),
             )
         }
         return StatsAnnee(
@@ -574,6 +577,8 @@ class Depot {
             if (bronze > 0) champs["annees.$an.$matiere.bronze"] = FieldValue.increment(bronze.toLong())
             if (or > 0) champs["annees.$an.$matiere.or"] = FieldValue.increment(or.toLong())
             if (argent > 0) champs["annees.$an.$matiere.argent"] = FieldValue.increment(argent.toLong())
+            val enPlus = ajouts.filter { it.matiere == matiere }.sumOf { it.piecesEnPlus }
+            if (enPlus > 0) champs["annees.$an.$matiere.piecesEnPlus"] = FieldValue.increment(enPlus)
             livraisons += a.livraisons
         }
         if (livraisons > 0) champs["annees.$an.livraisons"] = FieldValue.increment(livraisons)
@@ -582,8 +587,10 @@ class Depot {
 
     /** Remplace les compteurs de l'année par ceux recalculés à partir des séances et des soirs. */
     fun ecrireStats(idProfil: String, an: String, stats: StatsAnnee) {
-        fun matiere(m: StatsMatiere) =
-            mapOf("points" to m.points, "possibles" to m.possibles, "or" to m.or, "argent" to m.argent, "bronze" to m.bronze)
+        fun matiere(m: StatsMatiere) = mapOf(
+            "points" to m.points, "possibles" to m.possibles, "or" to m.or, "argent" to m.argent, "bronze" to m.bronze,
+            "piecesEnPlus" to m.piecesEnPlus,
+        )
         profilRef(idProfil).update(
             mapOf(
                 "annees.$an" to mapOf(

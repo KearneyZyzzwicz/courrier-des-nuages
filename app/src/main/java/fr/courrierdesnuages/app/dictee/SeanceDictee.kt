@@ -66,8 +66,8 @@ class SeanceDictee(
     var dernierPoint by mutableStateOf(0.0)
         private set
 
-    /** Le département dont le Petit Avion rapporte la carte (dictée qui compte, tous les points). */
-    var carteGagnee by mutableStateOf<String?>(null)
+    /** Les départements dont le Petit Avion rapporte la carte (2 pour l'or, 1 pour l'argent ou le bronze). */
+    var cartesGagnees by mutableStateOf<List<String>>(emptyList())
 
     /** Numéro du passage de l'avion : change à chaque nouveau mot, même identique. */
     var passage by mutableStateOf(0)

@@ -12,6 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.courrierdesnuages.app.langues.EcranCarteDuDimanche
+import fr.courrierdesnuages.app.langues.EtapeLangue
+import fr.courrierdesnuages.app.langues.RecompenseLangue
+import fr.courrierdesnuages.app.italien.Semaines
+import java.time.LocalDate
 import fr.courrierdesnuages.app.calcul.EcranTriDesColis
 import fr.courrierdesnuages.app.dictee.EcranDictee
 import fr.courrierdesnuages.app.france.EcranAlbumFrance
@@ -120,11 +125,17 @@ private fun AfficherEcran(vm: AppViewModel, e: Ecran) {
         is Ecran.SeanceDeLangue -> {
             val s = vm.seanceLangue
             if (s != null) {
+                val lundi = Semaines.lundi(LocalDate.parse(s.soir)).toString()
+                val fini = s.etape == EtapeLangue.FIN && s.compte
+                val bilan = if (fini) vm.bilanDeLaSemaine(s.profil, s.langue, lundi) else null
                 EcranLangue(
                     seance = s,
                     sons = vm.sons,
+                    bilan = bilan,
+                    carteDuDimanche = bilan != null && bilan.carteGagnee &&
+                        RecompenseLangue.dimancheVenu(lundi, LocalDate.now()) && !vm.carteDeLaSemaineRecue(s.profil, s.langue, lundi),
                     onQuitter = { vm.quitterLangue() },
-                    onOuvrirCarte = { vm.ouvrirCarteGagnee() },
+                    onCarteDuDimanche = { vm.ouvrirCarteDuDimancheDepuisLangue(lundi) },
                 )
             }
         }
@@ -173,6 +184,10 @@ private fun AfficherEcran(vm: AppViewModel, e: Ecran) {
         is Ecran.VoirHangar -> {
             val p = vm.profil(e.idProfil)
             if (p != null) EcranHangar(vm, p)
+        }
+        is Ecran.RecompenseDeLangue -> {
+            val p = vm.profil(e.idProfil)
+            if (p != null) EcranCarteDuDimanche(vm, p, e.langue, e.lundi)
         }
         is Ecran.PieceOfferte -> {
             val p = vm.profil(e.idProfil)
