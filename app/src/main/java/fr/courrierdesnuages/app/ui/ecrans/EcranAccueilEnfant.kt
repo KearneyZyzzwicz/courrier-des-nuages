@@ -201,6 +201,14 @@ fun EcranAccueilEnfant(vm: AppViewModel, profil: Profil) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        for ((langue, lundi) in vm.cartesDuDimancheEnAttente(profil)) {
+            Spacer(Modifier.height(8.dp))
+            BoutonPrincipal(
+                texte = "${messagerDe(langue).nom} t'apporte ta carte de la semaine !",
+                onClick = { vm.ouvrirCarteDuDimanche(profil, langue, lundi) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (profil.pieceOfferteEnAttente) {
             Spacer(Modifier.height(8.dp))
             BoutonPrincipal(

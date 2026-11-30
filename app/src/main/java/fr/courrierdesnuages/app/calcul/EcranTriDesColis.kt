@@ -69,7 +69,9 @@ import fr.courrierdesnuages.app.data.Medaille
 import fr.courrierdesnuages.app.data.pointsEnTexte
 import fr.courrierdesnuages.app.dictee.DessinMedaille
 import fr.courrierdesnuages.app.dictee.texteMedaille
-import fr.courrierdesnuages.app.hangar.CarteNouvellePiece
+import fr.courrierdesnuages.app.hangar.AnnoncePieces
+import fr.courrierdesnuages.app.hangar.CarteNouvellesPieces
+import fr.courrierdesnuages.app.hangar.enginDuFacteur
 import fr.courrierdesnuages.app.son.Sons
 import fr.courrierdesnuages.app.ui.composants.BoutonPrincipal
 import fr.courrierdesnuages.app.ui.composants.Carte
@@ -140,7 +142,7 @@ fun EcranTriDesColis(seance: SeanceCalcul, sons: Sons, onQuitter: () -> Unit, on
                 )
             }
         }
-        if (enCours) DeroulementCalcul(seance, sons) else ResumeCalculs(seance, onQuitter, onOuvrirHangar)
+        if (enCours) DeroulementCalcul(seance, sons) else ResumeCalculs(seance, sons, onQuitter, onOuvrirHangar)
     }
 
     if (confirmerArret) {
@@ -503,7 +505,7 @@ private fun RowScope.ToucheCalcul(
 }
 
 @Composable
-private fun ResumeCalculs(seance: SeanceCalcul, onRetour: () -> Unit, onOuvrirHangar: () -> Unit) {
+private fun ResumeCalculs(seance: SeanceCalcul, sons: Sons, onRetour: () -> Unit, onOuvrirHangar: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -536,10 +538,12 @@ private fun ResumeCalculs(seance: SeanceCalcul, onRetour: () -> Unit, onOuvrirHa
                 textAlign = TextAlign.Center,
             )
         }
-        val piece = seance.nouvellePiece
-        if (piece != null) {
-            Spacer(Modifier.height(16.dp))
-            CarteNouvellePiece(piece, seance.profil.avatar, onOuvrirHangar)
+        val pieces = seance.nouvellesPieces
+        if (pieces.isNotEmpty()) {
+            // Le facteur de l'enfant apporte les pièces gagnées : 2 pour l'or, 1 pour l'argent ou le bronze.
+            Spacer(Modifier.height(8.dp))
+            AnnoncePieces(seance.profil.avatar, seance.profil.enginDuFacteur, pieces.size, sons)
+            CarteNouvellesPieces(pieces, seance.profil.avatar, onOuvrirHangar)
         }
         Spacer(Modifier.height(16.dp))
         Carte(Modifier.fillMaxWidth()) {

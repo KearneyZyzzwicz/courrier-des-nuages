@@ -1,6 +1,7 @@
 package fr.courrierdesnuages.app.suivi
 
 import fr.courrierdesnuages.app.calcul.Calcul
+import fr.courrierdesnuages.app.data.Bareme
 import fr.courrierdesnuages.app.data.Matiere
 import fr.courrierdesnuages.app.data.Medaille
 import fr.courrierdesnuages.app.data.Seance
@@ -16,6 +17,8 @@ data class Ajout(
     val possibles: Double,
     val livraisons: Long = 0,
     val medaille: Medaille = Medaille.AUCUNE,
+    /** Maths : les pièces du hangar en plus de celle de la médaille d'or. */
+    val piecesEnPlus: Long = 0,
 )
 
 /**
@@ -32,6 +35,7 @@ object Classement {
         possibles = s.ordre.size.toDouble(),
         livraisons = s.resultats.count { it.points > 0.0 }.toLong(),
         medaille = if (Matiere.aDesMedailles(s.matiere)) s.medaille else Medaille.AUCUNE,
+        piecesEnPlus = if (s.matiere == Matiere.MATHS) Bareme.piecesEnPlus(s.medaille, s.soir).toLong() else 0L,
     )
 
     /**
@@ -74,6 +78,7 @@ object Classement {
                 or = m.or + if (a.medaille == Medaille.OR) 1 else 0,
                 argent = m.argent + if (a.medaille == Medaille.ARGENT) 1 else 0,
                 bronze = m.bronze + if (a.medaille == Medaille.BRONZE) 1 else 0,
+                piecesEnPlus = m.piecesEnPlus + a.piecesEnPlus,
             )
             r = when (a.matiere) {
                 Matiere.MATHS -> r.copy(maths = nouveau)

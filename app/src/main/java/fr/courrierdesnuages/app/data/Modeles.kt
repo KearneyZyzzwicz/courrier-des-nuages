@@ -47,7 +47,13 @@ data class Profil(
     fun medaillesDe(matiere: String): MedaillesGagnees = medailles[matiere] ?: MedaillesGagnees()
 }
 
-data class MedaillesGagnees(val or: Long = 0, val argent: Long = 0, val bronze: Long = 0) {
+data class MedaillesGagnees(
+    val or: Long = 0,
+    val argent: Long = 0,
+    val bronze: Long = 0,
+    /** Maths : les pièces du hangar en plus de celle de chaque médaille d'or (barème du 30 novembre). */
+    val piecesEnPlus: Long = 0,
+) {
     val total: Long get() = or + argent + bronze
 }
 
@@ -58,6 +64,8 @@ data class StatsMatiere(
     val or: Long = 0,
     val argent: Long = 0,
     val bronze: Long = 0,
+    /** Maths : les pièces du hangar en plus de celle de chaque médaille d'or (barème du 30 novembre). */
+    val piecesEnPlus: Long = 0,
 ) {
     /** Le pourcentage de réussite, ou null tant qu'aucun jour n'a compté. */
     val pourcentage: Double? get() = if (possibles > 0.0) points * 100.0 / possibles else null

@@ -58,8 +58,8 @@ class SeanceCalcul(
     var dernierPoint by mutableStateOf(0.0)
         private set
 
-    /** La pièce du hangar rapportée par cette séance (séance qui compte, tous les points). */
-    var nouvellePiece by mutableStateOf<NouvellePiece?>(null)
+    /** Les pièces du hangar rapportées par cette séance (2 pour l'or, 1 pour l'argent ou le bronze). */
+    var nouvellesPieces by mutableStateOf<List<NouvellePiece>>(emptyList())
 
     /** Change à chaque nouveau colis : relance le tapis roulant. */
     var passage by mutableStateOf(0)

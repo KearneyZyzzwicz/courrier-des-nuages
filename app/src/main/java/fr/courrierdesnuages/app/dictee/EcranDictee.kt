@@ -1,8 +1,6 @@
 package fr.courrierdesnuages.app.dictee
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -40,11 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +73,6 @@ import fr.courrierdesnuages.app.ui.theme.Jaune
 import fr.courrierdesnuages.app.ui.theme.Rouge
 import fr.courrierdesnuages.app.ui.theme.RougeFonce
 import fr.courrierdesnuages.app.ui.theme.Vert
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -109,7 +103,7 @@ fun EcranDictee(
             onArreter = { if (enCours) confirmerArret = true else onQuitter() },
         )
         if (!enCours) {
-            ResumeDictee(seance, onRetour = onQuitter, onOuvrirCarte = onOuvrirCarte)
+            ResumeDictee(seance, sons, onRetour = onQuitter, onOuvrirCarte = onOuvrirCarte)
         } else {
             DeroulementMot(seance, sons, voix)
         }
@@ -449,7 +443,7 @@ private fun TuilesSecondeChance(seance: SeanceDictee) {
 // ---------- Fin de séance ----------
 
 @Composable
-private fun ResumeDictee(seance: SeanceDictee, onRetour: () -> Unit, onOuvrirCarte: () -> Unit) {
+private fun ResumeDictee(seance: SeanceDictee, sons: Sons, onRetour: () -> Unit, onOuvrirCarte: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -486,20 +480,24 @@ private fun ResumeDictee(seance: SeanceDictee, onRetour: () -> Unit, onOuvrirCar
                 textAlign = TextAlign.Center,
             )
         }
-        val carte = seance.carteGagnee
-        if (carte != null) {
-            Spacer(Modifier.height(16.dp))
-            Carte(Modifier.fillMaxWidth()) {
-                Text(
-                    "Tous les points ! Le Petit Avion t'apporte la carte d'un département de France.",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Encre,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(10.dp))
-                BoutonPrincipal(texte = "Ouvrir la carte", onClick = onOuvrirCarte, modifier = Modifier.fillMaxWidth())
-            }
+        val cartes = seance.cartesGagnees
+        if (cartes.isNotEmpty()) {
+            // Le Petit Avion lâche les cartes gagnées : 2 pour l'or, 1 pour l'argent ou le bronze.
+            AnnonceCartesFrance(cartes.size, sons)
+            Text(
+                if (cartes.size > 1) "Le Petit Avion t'apporte ${cartes.size} cartes de départements de France."
+                else "Le Petit Avion t'apporte la carte d'un département de France.",
+                style = MaterialTheme.typography.titleMedium,
+                color = Encre,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            BoutonPrincipal(
+                texte = if (cartes.size > 1) "Ouvrir mes cartes" else "Ouvrir la carte",
+                onClick = onOuvrirCarte,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         Spacer(Modifier.height(16.dp))
         Carte(Modifier.fillMaxWidth()) {

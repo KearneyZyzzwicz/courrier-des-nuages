@@ -56,10 +56,51 @@ val ENGINS: List<Engin> = listOf(
 /** La pièce que vient de rapporter une séance de maths, et l'engin s'il est maintenant terminé. */
 data class NouvellePiece(val engin: Engin, val piece: String, val numero: Int, val termine: Boolean)
 
+/** « prêt » ou « prête » : le tapis volant est prêt, la baignoire est prête. */
+val Engin.pret: String get() = if (nom.startsWith("La ")) "prête" else "prêt"
+
+/** Le nom de l'engin au milieu d'une phrase : « le tapis volant à colis ». */
+val Engin.nomDansLaPhrase: String get() = nom.replaceFirstChar { it.lowercase() }
+
+/** Ce que disent les pièces rapportées par une séance (une ou deux) ou offertes par le parent. */
+fun texteDesPieces(pieces: List<NouvellePiece>): String {
+    if (pieces.isEmpty()) return ""
+    if (pieces.size == 1) {
+        val np = pieces.first()
+        return if (np.termine) {
+            "Ta dernière pièce, ${np.piece}, est arrivée : ${np.engin.nomDansLaPhrase} est ${np.engin.pret} !"
+        } else {
+            "Une nouvelle pièce pour ton hangar : ${np.piece} (${np.numero} sur ${Hangar.PIECES_PAR_ENGIN})."
+        }
+    }
+    val debut = "${pieces.size} nouvelles pièces pour ton hangar"
+    val groupes = pieces.groupBy { it.engin.cle }.values.toList()
+    if (groupes.size == 1) {
+        val noms = pieces.joinToString(" et ") { it.piece }
+        val derniere = pieces.last()
+        return if (derniere.termine) {
+            "$debut : $noms. ${derniere.engin.nom} est ${derniere.engin.pret} !"
+        } else {
+            "$debut : $noms (${derniere.numero} sur ${Hangar.PIECES_PAR_ENGIN})."
+        }
+    }
+    val parties = groupes.map { g ->
+        val noms = g.joinToString(" et ") { it.piece }
+        val engin = g.first().engin
+        val derniere = g.last()
+        when {
+            derniere.termine -> "$noms ${if (g.size > 1) "terminent" else "termine"} ${engin.nomDansLaPhrase}, qui est ${engin.pret}"
+            g.first().numero == 1 -> "$noms ${if (g.size > 1) "commencent" else "commence"} ${engin.nomDansLaPhrase} (${derniere.numero} sur ${Hangar.PIECES_PAR_ENGIN})"
+            else -> "$noms ${if (g.size > 1) "continuent" else "continue"} ${engin.nomDansLaPhrase} (${derniere.numero} sur ${Hangar.PIECES_PAR_ENGIN})"
+        }
+    }
+    return "$debut ! " + parties.first().replaceFirstChar { it.uppercase() } + parties.drop(1).joinToString("") { ". Et $it" } + "."
+}
+
 /**
- * Le hangar des engins : chaque médaille d'or en maths (toutes les années) est une pièce, comme
- * chaque pièce offerte par le parent, et cinq pièces font un nouvel engin. L'enfant choisit l'engin
- * de son facteur parmi ceux qu'il a construits.
+ * Le hangar des engins : les séances de maths rapportent des pièces (2 pour l'or, 1 pour l'argent ou
+ * le bronze depuis le 30 novembre ; avant, 1 pour l'or), le parent peut en offrir, et cinq pièces
+ * font un nouvel engin. L'enfant choisit l'engin de son facteur parmi ceux qu'il a construits.
  */
 object Hangar {
     const val PIECES_PAR_ENGIN = 5
@@ -87,8 +128,12 @@ object Hangar {
     fun enginChoisi(cle: String?, pieces: Long): Engin? = cle?.let { c -> construits(pieces).firstOrNull { it.cle == c } }
 }
 
-/** Les pièces du hangar d'un enfant : ses médailles d'or en maths, et les pièces offertes par le parent. */
-val Profil.piecesDuHangar: Long get() = medaillesDe(Matiere.MATHS).or + piecesOffertes.coerceAtLeast(0)
+/**
+ * Les pièces du hangar d'un enfant : une par médaille d'or en maths, plus celles du barème du
+ * 30 novembre (une de plus pour l'or, une pour l'argent ou le bronze), plus celles offertes par le parent.
+ */
+val Profil.piecesDuHangar: Long
+    get() = medaillesDe(Matiere.MATHS).let { it.or + it.piecesEnPlus } + piecesOffertes.coerceAtLeast(0)
 
 /** Des pièces offertes par le parent attendent l'enfant sur son accueil. */
 val Profil.pieceOfferteEnAttente: Boolean get() = piecesOffertes > piecesOffertesVues

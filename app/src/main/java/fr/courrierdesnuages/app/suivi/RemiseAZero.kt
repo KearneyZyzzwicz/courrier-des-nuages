@@ -29,8 +29,8 @@ object RemiseAZero {
         val aSupprimer: List<String>,
         /** Ce que la séance avait ajouté aux compteurs de l'année (séance terminée seulement). */
         val retrait: Ajout?,
-        /** La carte postale, si c'est cette séance qui l'a rapportée. */
-        val idCarte: String?,
+        /** Les cartes que cette séance a rapportées (la carte de la semaine en langue, une ou deux en français). */
+        val idsCartes: List<String>,
         /** L'album de cette carte. */
         val collectionCarte: String = CARTES_ITALIE,
     )
@@ -50,8 +50,9 @@ object RemiseAZero {
 
     /**
      * [cartesGagnees] : les cartes de l'album de la matière (Italie, monde anglophone ou France).
-     * En langue, la carte de la semaine est retirée si c'est cette séance qui l'a rapportée ; en
-     * français, la carte rapportée par cette séance à 100 %.
+     * En langue, la carte de la semaine est retirée si elle a été reçue après le début de cette
+     * séance ; en français, les cartes rapportées par cette séance (2 pour l'or, 1 pour l'argent ou
+     * le bronze). En maths, les pièces partent avec la médaille (dans [Plan.retrait]).
      */
     fun preparer(seance: Seance, cartesGagnees: List<CarteGagnee>): Plan {
         val aRestaurer = ArrayList<Revision>()
@@ -72,21 +73,21 @@ object RemiseAZero {
             }
         }
         val langue = Langue.depuisMatiere(seance.matiere)
-        val carte = when {
-            !seance.terminee -> null
+        val cartes = when {
+            !seance.terminee -> emptyList()
             langue != null -> {
                 val lundi = runCatching { Semaines.lundi(LocalDate.parse(seance.soir)).toString() }.getOrNull()
-                cartesGagnees.firstOrNull { it.semaine == lundi && it.gagneeLe >= seance.debutLe }
+                cartesGagnees.filter { it.semaine == lundi && it.gagneeLe >= seance.debutLe }
             }
-            seance.matiere == Matiere.FRANCAIS -> cartesGagnees.firstOrNull { it.semaine == seance.id }
-            else -> null
+            seance.matiere == Matiere.FRANCAIS -> cartesGagnees.filter { it.semaine == seance.id }
+            else -> emptyList()
         }
         return Plan(
             idSeance = seance.id,
             aRestaurer = aRestaurer,
             aSupprimer = aSupprimer.distinct(),
             retrait = if (seance.terminee) Classement.pourSeance(seance) else null,
-            idCarte = carte?.idCarte,
+            idsCartes = cartes.map { it.idCarte },
             collectionCarte = langue?.collectionCartes ?: CARTES_FRANCE,
         )
     }
