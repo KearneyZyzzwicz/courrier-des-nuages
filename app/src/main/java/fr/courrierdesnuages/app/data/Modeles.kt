@@ -92,12 +92,17 @@ data class StatsAnnee(
 /** Le code parent n'est jamais enregistré en clair : seulement son empreinte. */
 data class CodeParent(val empreinte: String, val sel: String)
 
-/** Ce que le parent envoie un soir à un enfant. [date] au format 2026-11-05. */
+/**
+ * Ce que le parent envoie un soir à un enfant. [date] au format 2026-11-05. [avecCalculsARevoir] : le
+ * parent ajoute (ou non) les calculs ratés à revoir à la séance de maths de ce soir (oui par défaut,
+ * et pour les soirs envoyés avant que le choix existe).
+ */
 data class Soir(
     val date: String,
     val mots: List<String>,
     val tables: List<String>,
     val envoyeLe: Long,
+    val avecCalculsARevoir: Boolean = true,
 )
 
 /** Résultat d'un mot dans une séance : 1, 0,5 ou 0 point. */

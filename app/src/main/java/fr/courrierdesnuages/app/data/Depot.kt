@@ -192,6 +192,7 @@ class Depot {
             mots = chaines(doc, "mots"),
             tables = chaines(doc, "tables"),
             envoyeLe = doc.getLong("envoyeLe") ?: 0L,
+            avecCalculsARevoir = doc.getBoolean("avecCalculsARevoir") ?: true,
         )
     }
 
@@ -202,6 +203,7 @@ class Depot {
                 "mots" to soir.mots,
                 "tables" to soir.tables,
                 "envoyeLe" to soir.envoyeLe,
+                "avecCalculsARevoir" to soir.avecCalculsARevoir,
             ),
             SetOptions.merge(),
         )

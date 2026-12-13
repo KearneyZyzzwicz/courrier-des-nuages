@@ -60,6 +60,17 @@ data class Calcul(val a: Int, val b: Int, val operation: Char) {
             return calculs.shuffled(hasard)
         }
 
+        /**
+         * Les calculs ratés à reposer ce soir, sous leur forme canonique : ceux de [revisions] (textes
+         * enregistrés, « 4 × 7 ») qui ne sont pas déjà dans les [tables] du soir. Aucun si le parent ne
+         * les a pas ajoutés au soir ([avec] faux) : ils restent alors à revoir pour un autre soir.
+         */
+        fun aRevoirCeSoir(revisions: List<String>, tables: List<String>, avec: Boolean): List<Calcul> {
+            if (!avec) return emptyList()
+            val dejaPoses = tables.distinct().flatMap { table(it) }.map { it.canonique }.toSet()
+            return revisions.mapNotNull { lire(it)?.canonique }.filter { it !in dejaPoses }.distinct()
+        }
+
         /** 4 réponses pour la seconde chance : la bonne et 3 erreurs vraisemblables, mélangées. */
         fun propositions(c: Calcul, hasard: Random = Random.Default): List<Int> {
             val juste = c.resultat

@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -87,6 +91,8 @@ fun EcranCeSoir(vm: AppViewModel, profil: Profil) {
     val soirDuJour = donnees.soir(aujourdhui)
     val choisis = remember { mutableStateListOf<String>() }
     val tables = remember { mutableStateListOf<String>() }
+    // Les calculs ratés à revoir s'ajoutent à la séance de maths : case cochée par défaut à chaque envoi.
+    var avecCalculsARevoir by remember { mutableStateOf(true) }
     var initialise by remember { mutableStateOf(false) }
     var nouveauMot by remember { mutableStateOf("") }
     var probleme by remember { mutableStateOf<String?>(null) }
@@ -98,6 +104,7 @@ fun EcranCeSoir(vm: AppViewModel, profil: Profil) {
             donnees.soir(aujourdhui)?.let { soir ->
                 choisis.addAll(soir.mots)
                 tables.addAll(soir.tables)
+                avecCalculsARevoir = soir.avecCalculsARevoir
             }
             initialise = true
         }
@@ -287,10 +294,44 @@ fun EcranCeSoir(vm: AppViewModel, profil: Profil) {
                     }
                 }
                 if (tables.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
                     val calculs = Calcul.pourLesTables(tables).size
+                    // Les calculs ratés les autres soirs (sauf ceux déjà dans les tables choisies).
+                    val aRevoirMaths = Calcul.aRevoirCeSoir(donnees.revisionsMaths.map { it.mot }, tables, avec = true)
+                    if (aRevoirMaths.isNotEmpty()) {
+                        val n = aRevoirMaths.size
+                        val liste = aRevoirMaths.take(10).joinToString(", ") { it.texte } + if (n > 10) "…" else "."
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(
+                                    value = avecCalculsARevoir,
+                                    role = Role.Checkbox,
+                                    onValueChange = { avecCalculsARevoir = it },
+                                ),
+                        ) {
+                            Checkbox(
+                                checked = avecCalculsARevoir,
+                                onCheckedChange = null,
+                                colors = CheckboxDefaults.colors(checkedColor = Vert),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                (if (n > 1) "Ajouter les $n calculs à revoir : " else "Ajouter le calcul à revoir : ") + liste,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Encre,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "$calculs calculs" + if (donnees.revisionsMaths.isNotEmpty()) ", plus ${donnees.revisionsMaths.size} à revoir." else ".",
+                        when {
+                            aRevoirMaths.isEmpty() -> "$calculs calculs."
+                            avecCalculsARevoir -> "$calculs calculs, plus ${aRevoirMaths.size} à revoir."
+                            else -> "$calculs calculs. Les calculs à revoir attendent un autre soir."
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = Vert,
                     )
@@ -308,7 +349,7 @@ fun EcranCeSoir(vm: AppViewModel, profil: Profil) {
             }
             BoutonPrincipal(
                 texte = "Envoyer à ${profil.prenom}",
-                onClick = { vm.envoyerSoir(profil, choisis.toList(), tables.toList()) },
+                onClick = { vm.envoyerSoir(profil, choisis.toList(), tables.toList(), avecCalculsARevoir) },
                 actif = peutEnvoyer,
                 couleur = Vert,
                 modifier = Modifier.fillMaxWidth(),
