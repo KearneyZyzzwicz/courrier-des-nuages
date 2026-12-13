@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -27,13 +31,14 @@ import androidx.compose.ui.unit.Dp
 import fr.courrierdesnuages.app.data.Avatar
 import fr.courrierdesnuages.app.hangar.BadgeFacteur
 import fr.courrierdesnuages.app.hangar.Engin
+import fr.courrierdesnuages.app.noel.dessinerNeige
 import fr.courrierdesnuages.app.ui.theme.CielBas
 import fr.courrierdesnuages.app.ui.theme.CielHaut
 import fr.courrierdesnuages.app.ui.theme.Nuage
 
-/** Le ciel de fond, avec des nuages qui passent lentement. */
+/** Le ciel de fond, avec des nuages qui passent lentement ; et de la neige qui tombe si [neige]. */
 @Composable
-fun FondCiel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun FondCiel(modifier: Modifier = Modifier, neige: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val transition = rememberInfiniteTransition(label = "ciel")
     val avance = transition.animateFloat(
         initialValue = 0f,
@@ -41,11 +46,22 @@ fun FondCiel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
         animationSpec = infiniteRepeatable(tween(durationMillis = 90_000, easing = LinearEasing)),
         label = "nuages",
     )
+    // Le temps de la neige, en secondes, qui avance à chaque image tant qu'elle tombe.
+    val temps = remember { mutableFloatStateOf(0f) }
+    if (neige) {
+        LaunchedEffect(Unit) {
+            val debut = withFrameNanos { it }
+            while (true) withFrameNanos { t -> temps.floatValue = (t - debut) / 1_000_000_000f }
+        }
+    }
     Box(
         modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(CielHaut, CielBas)))
-            .drawBehind { dessinerNuages(avance.value) },
+            .drawBehind {
+                dessinerNuages(avance.value)
+                if (neige) dessinerNeige(temps.floatValue)
+            },
     ) {
         Box(Modifier.fillMaxSize().safeDrawingPadding(), content = content)
     }

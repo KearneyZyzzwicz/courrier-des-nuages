@@ -33,6 +33,7 @@ import fr.courrierdesnuages.app.monde.EcranAlbumMonde
 import fr.courrierdesnuages.app.monde.EcranCarteMonde
 import fr.courrierdesnuages.app.monde.EcranEpinglerMonde
 import fr.courrierdesnuages.app.monde.carteMonde
+import fr.courrierdesnuages.app.noel.Noel
 import fr.courrierdesnuages.app.suivi.EcranClassement
 import fr.courrierdesnuages.app.suivi.EcranSuivi
 import fr.courrierdesnuages.app.suivi.EcranTournee
@@ -59,7 +60,10 @@ fun Racine(vm: AppViewModel = viewModel()) {
     val ecran = vm.ecran
     BackHandler(enabled = ecran != Ecran.Relier && ecran != Ecran.ChoixProfil) { vm.retour() }
 
-    FondCiel {
+    // La neige de Noël tombe derrière les écrans, sauf pendant les exercices, pour ne pas distraire.
+    val neige = Noel.actif(LocalDate.now()) &&
+        ecran !is Ecran.Dictee && ecran !is Ecran.TriDesColis && ecran !is Ecran.SeanceDeLangue
+    FondCiel(neige = neige) {
         AnimatedContent(
             targetState = ecran,
             modifier = Modifier.fillMaxSize(),

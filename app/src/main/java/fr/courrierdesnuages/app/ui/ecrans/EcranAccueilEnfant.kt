@@ -47,6 +47,9 @@ import fr.courrierdesnuages.app.langues.Langue
 import fr.courrierdesnuages.app.langues.couleurDe
 import fr.courrierdesnuages.app.langues.messagerDe
 import fr.courrierdesnuages.app.monde.TOUR_DU_MONDE
+import fr.courrierdesnuages.app.noel.CarteDeNoel
+import fr.courrierdesnuages.app.noel.Guirlande
+import fr.courrierdesnuages.app.noel.Noel
 import fr.courrierdesnuages.app.ui.AppViewModel
 import fr.courrierdesnuages.app.ui.composants.AvatarAnime
 import fr.courrierdesnuages.app.ui.composants.BoutonPrincipal
@@ -63,6 +66,8 @@ import java.time.LocalDate
 @Composable
 fun EcranAccueilEnfant(vm: AppViewModel, profil: Profil) {
     val donnees = vm.donnees(profil.id)
+    val aujourdhui = LocalDate.now()
+    val noel = Noel.actif(aujourdhui)
     Column(
         Modifier
             .fillMaxSize()
@@ -70,6 +75,7 @@ fun EcranAccueilEnfant(vm: AppViewModel, profil: Profil) {
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (noel) Guirlande()
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
             BoutonSecondaire(
                 texte = "Quitter",
@@ -90,6 +96,10 @@ fun EcranAccueilEnfant(vm: AppViewModel, profil: Profil) {
             color = EncreDouce,
             textAlign = TextAlign.Center,
         )
+        if (noel) {
+            Spacer(Modifier.height(14.dp))
+            CarteDeNoel(aujourdhui)
+        }
         Spacer(Modifier.height(20.dp))
 
         // Après une remise à zéro faite par le parent.

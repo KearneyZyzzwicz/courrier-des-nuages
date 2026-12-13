@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import fr.courrierdesnuages.app.R
 import fr.courrierdesnuages.app.data.Avatar
 import fr.courrierdesnuages.app.data.Profil
+import fr.courrierdesnuages.app.noel.CoiffeDeNoelAvatar
+import fr.courrierdesnuages.app.noel.CoiffeDeNoelPilote
+import fr.courrierdesnuages.app.noel.Noel
 import fr.courrierdesnuages.app.ui.AppViewModel
 import fr.courrierdesnuages.app.ui.composants.AvatarAnime
 import fr.courrierdesnuages.app.ui.composants.BarreRetour
@@ -55,6 +58,7 @@ import fr.courrierdesnuages.app.ui.theme.CielHaut
 import fr.courrierdesnuages.app.ui.theme.Encre
 import fr.courrierdesnuages.app.ui.theme.EncreDouce
 import fr.courrierdesnuages.app.ui.theme.Vert
+import java.time.LocalDate
 
 @DrawableRes
 private fun arriereDe(e: Engin): Int = when (e.cle) {
@@ -134,6 +138,15 @@ fun PiloteEnEngin(avatar: Avatar?, engin: Engin, modifier: Modifier = Modifier) 
                     .offset(x = u * (engin.siegeX - 80 * k), y = u * (engin.siegeY - 84 * k))
                     .size(u * 160 * k),
             )
+            // À Noël, un bonnet sur la tête du pilote (sous le devant de l'engin, comme la tête).
+            if (Noel.actif(LocalDate.now())) {
+                CoiffeDeNoelPilote(
+                    avatar,
+                    Modifier
+                        .offset(x = u * (engin.siegeX - 80 * k), y = u * (engin.siegeY - 84 * k))
+                        .size(u * 160 * k),
+                )
+            }
         }
         Image(painterResource(avantDe(engin)), contentDescription = "${avatar?.nom ?: ""} ${engin.en}".trim(), modifier = Modifier.fillMaxSize())
     }
@@ -143,7 +156,11 @@ fun PiloteEnEngin(avatar: Avatar?, engin: Engin, modifier: Modifier = Modifier) 
 @Composable
 fun BadgeFacteur(avatar: Avatar, engin: Engin?, modifier: Modifier = Modifier) {
     if (engin == null) {
-        Image(painterResource(avatar.image), contentDescription = "${avatar.nom} ${avatar.engin}", modifier = modifier.aspectRatio(1f))
+        Box(modifier.aspectRatio(1f)) {
+            Image(painterResource(avatar.image), contentDescription = "${avatar.nom} ${avatar.engin}", modifier = Modifier.fillMaxSize())
+            // À Noël, un bonnet (ou un brin de houx pour le lapin) sur le dessin de départ.
+            if (Noel.actif(LocalDate.now())) CoiffeDeNoelAvatar(avatar, Modifier.fillMaxSize())
+        }
         return
     }
     val anneau = couleurDuBadge(avatar)
