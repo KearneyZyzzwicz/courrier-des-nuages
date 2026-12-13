@@ -582,21 +582,34 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (retour) ecran = Ecran.CeSoir(profil.id)
     }
 
-    /** Envoie les mots et les tables de ce soir à l'enfant. */
-    fun envoyerSoir(profil: Profil, mots: List<String>, tables: List<String>) {
+    /**
+     * Envoie les mots et les tables de ce soir à l'enfant ; [avecCalculsARevoir] : le parent ajoute les
+     * calculs ratés à revoir à la séance de maths (case cochée par défaut, à chaque envoi).
+     */
+    fun envoyerSoir(profil: Profil, mots: List<String>, tables: List<String>, avecCalculsARevoir: Boolean) {
         val propres = Mots.sansDoublons(mots)
         if (propres.isEmpty() && tables.isEmpty()) return
         val jour = Jours.aujourdhui()
         depot.enregistrerSoir(
             profil.id,
-            Soir(date = jour, mots = propres, tables = tables, envoyeLe = System.currentTimeMillis()),
+            Soir(
+                date = jour,
+                mots = propres,
+                tables = tables,
+                envoyeLe = System.currentTimeMillis(),
+                avecCalculsARevoir = avecCalculsARevoir,
+            ),
         )
         // Le soir précédent se ferme : une séance pas faite compte 0, une séance pas finie compte ce
         // qui a été fait. Les compteurs de l'année sont recalculés en entier à cette occasion.
         recalculer(profil.id, ouvert = jour)
+        val laissesDeCote = !avecCalculsARevoir &&
+            Calcul.aRevoirCeSoir(donnees(profil.id).revisionsMaths.map { it.mot }, tables, avec = true).isNotEmpty()
         val parties = buildList {
             if (propres.isNotEmpty()) add("${propres.size} mots")
-            if (tables.isNotEmpty()) add("${tables.size} table${if (tables.size > 1) "s" else ""}")
+            if (tables.isNotEmpty()) {
+                add("${tables.size} table${if (tables.size > 1) "s" else ""}" + if (laissesDeCote) " (sans les calculs à revoir)" else "")
+            }
         }
         messageParent = "C'est envoyé : ${parties.joinToString(" et ")} pour ${profil.prenom} ce soir."
         ecran = Ecran.EspaceParent
@@ -781,10 +794,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (soir.tables.isEmpty()) return
         val existante = d.seance(soir.date, Matiere.MATHS)
         val calculsDuSoir = Calcul.pourLesTables(soir.tables)
-        val dejaPoses = calculsDuSoir.map { it.canonique.texte }.toSet()
-        // Les calculs ratés les jours précédents reviennent, posés au hasard dans un sens ou dans l'autre.
-        val aRevoir = d.revisionsMaths.mapNotNull { Calcul.lire(it.mot) }
-            .filter { it.canonique.texte !in dejaPoses }
+        // Les calculs ratés les jours précédents reviennent, posés au hasard dans un sens ou dans l'autre,
+        // si le parent les a ajoutés au soir (sinon ils restent à revoir pour un autre soir).
+        val aRevoir = Calcul.aRevoirCeSoir(d.revisionsMaths.map { it.mot }, soir.tables, soir.avecCalculsARevoir)
             .map { if (Math.random() < 0.5) it else it.retourne() }
         val revisions = aRevoir.map { it.canonique.texte }
         val maintenant = System.currentTimeMillis()

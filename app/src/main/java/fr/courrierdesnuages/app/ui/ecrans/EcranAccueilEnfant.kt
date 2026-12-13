@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import fr.courrierdesnuages.app.calcul.Calcul
 import fr.courrierdesnuages.app.data.DonneesEnfant
 import fr.courrierdesnuages.app.data.Jours
 import fr.courrierdesnuages.app.data.Matiere
@@ -150,13 +151,17 @@ fun EcranAccueilEnfant(vm: AppViewModel, profil: Profil) {
         // Maths : le tri des colis, seulement les soirs où des tables ont été choisies.
         val seanceMaths = soir?.let { donnees.seance(it.date, Matiere.MATHS) }
         val nombreDeTables = soir?.tables?.size ?: 0
+        // Les calculs à revoir de ce soir, si le parent les a ajoutés.
+        val aRevoirMaths = soir?.let {
+            Calcul.aRevoirCeSoir(donnees.revisionsMaths.map { r -> r.mot }, it.tables, it.avecCalculsARevoir).size
+        } ?: 0
         when {
             !donnees.chargees -> TuileMatiere("Maths", "Le tri des colis", Vert, "+×", etat = "Ouverture…")
             nombreDeTables == 0 -> TuileMatiere("Maths", "Le tri des colis", Vert, "+×", etat = "Pas de tables ce soir")
             seanceMaths == null -> TuileMatiere(
                 matiere = "Maths",
                 titre = "$nombreDeTables table${if (nombreDeTables > 1) "s" else ""}" +
-                    if (donnees.revisionsMaths.isNotEmpty()) " + ${donnees.revisionsMaths.size} à revoir" else "",
+                    if (aRevoirMaths > 0) " + $aRevoirMaths à revoir" else "",
                 couleur = Vert,
                 symbole = "+×",
                 etat = "C'est parti !",
