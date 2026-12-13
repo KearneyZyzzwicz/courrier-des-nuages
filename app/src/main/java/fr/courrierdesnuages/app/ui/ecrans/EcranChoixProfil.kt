@@ -42,12 +42,15 @@ import fr.courrierdesnuages.app.ui.composants.Carte
 import fr.courrierdesnuages.app.ui.theme.Encre
 import fr.courrierdesnuages.app.ui.theme.EncreDouce
 import fr.courrierdesnuages.app.ui.theme.RougeFonce
+import fr.courrierdesnuages.app.noel.Guirlande
+import fr.courrierdesnuages.app.noel.Noel
+import java.time.LocalDate
 
 /** « Qui es-tu ? » : chaque enfant choisit sa séance, sur n'importe quel téléphone. */
 @Composable
 fun EcranChoixProfil(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(20.dp))
+        if (Noel.actif(LocalDate.now())) Guirlande() else Spacer(Modifier.height(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(R.drawable.pigeon),
